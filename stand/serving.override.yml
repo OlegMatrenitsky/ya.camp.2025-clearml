@@ -1,0 +1,55 @@
+# Накладывается на clearml-serving/docker/docker-compose*.yml.
+# Пути считаются от папки clearml-serving/docker/.
+services:
+  zookeeper:
+    restart: unless-stopped
+    environment:
+      - JAVA_TOOL_OPTIONS=-XX:-UseContainerSupport
+    mem_limit: 512m
+  kafka:
+    restart: unless-stopped
+    environment:
+      - JAVA_TOOL_OPTIONS=-XX:-UseContainerSupport
+      - KAFKA_HEAP_OPTS=-Xms256m -Xmx512m
+    mem_limit: 1g
+  clearml-serving-inference:
+    image: allegroai/clearml-serving-inference:1.3.2
+    ports: !override
+      - "8082:8080"
+    environment:
+      CLEARML_EXTRA_PYTHON_PACKAGES: "nltk==3.9.1"
+    mem_limit: 2g
+  clearml-serving-statistics:
+    image: allegroai/clearml-serving-statistics:1.3.2
+    mem_limit: 512m
+  prometheus:
+    volumes:
+      - ../../stand/monitoring/prometheus.yml:/prometheus.yml
+      - ../../stand/monitoring/alerts.yml:/alerts.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    volumes:
+      - ../../stand/monitoring:/etc/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD}"
+    volumes:
+      - grafana_data:/var/lib/grafana
+  ui:
+    build: ../../stand/app
+    container_name: sentiment-ui
+    restart: unless-stopped
+    environment:
+      SERVING_URL: http://clearml-serving-inference:8080/serve
+    ports:
+      - "8501:8501"
+    networks:
+      - clearml-serving-backend
+volumes:
+  prometheus_data:
+  grafana_data:

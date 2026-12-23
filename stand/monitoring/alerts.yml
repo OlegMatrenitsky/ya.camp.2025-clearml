@@ -1,0 +1,72 @@
+# Правила для двух версий модели в Triton. Корзины задержки у ClearML не накопительные,
+# поэтому доля медленных ответов считается суммой корзин, а не histogram_quantile.
+groups:
+  - name: service
+    rules:
+      - alert: ServiceDown
+        expr: >-
+          up == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.job }} не отвечает"
+  - name: triton_v1
+    rules:
+      - alert: NoTrafficV1
+        expr: >-
+          increase(sentiment_triton_1:_count_total[15m]) == 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Модель v1 не получает запросов 15 минут"
+      - alert: SlowV1
+        expr: >-
+          sum(rate(sentiment_triton_1:_latency_bucket{le=~"0.75|1.0|2.5|5.0|\\+Inf"}[5m])) / sum(rate(sentiment_triton_1:_latency_bucket[5m])) > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Модель v1: больше 5% ответов дольше 0,5 с"
+      - alert: LowAccuracyV1
+        expr: >-
+          sum(increase(sentiment_triton_1:correct_bucket{enum="yes"}[30m])) / sum(increase(sentiment_triton_1:correct_bucket[30m])) < 0.75
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Модель v1: точность ниже 75% за 30 минут"
+      - alert: LabelDriftV1
+        expr: >-
+          abs(sum(increase(sentiment_triton_1:label_bucket{enum="positive"}[1h])) / sum(increase(sentiment_triton_1:label_bucket[1h])) - 0.5) > 0.3
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Модель v1: доля положительных ответов ушла от 50% больше чем на 30 п. п."
+  - name: triton_v2
+    rules:
+      - alert: NoTrafficV2
+        expr: >-
+          increase(sentiment_triton_2:_count_total[15m]) == 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Модель v2 не получает запросов 15 минут"
+      - alert: SlowV2
+        expr: >-
+          sum(rate(sentiment_triton_2:_latency_bucket{le=~"0.75|1.0|2.5|5.0|\\+Inf"}[5m])) / sum(rate(sentiment_triton_2:_latency_bucket[5m])) > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Модель v2: больше 5% ответов дольше 0,5 с"
+      - alert: LowAccuracyV2
+        expr: >-
+          sum(increase(sentiment_triton_2:correct_bucket{enum="yes"}[30m])) / sum(increase(sentiment_triton_2:correct_bucket[30m])) < 0.75
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Модель v2: точность ниже 75% за 30 минут"
+      - alert: LabelDriftV2
+        expr: >-
+          abs(sum(increase(sentiment_triton_2:label_bucket{enum="positive"}[1h])) / sum(increase(sentiment_triton_2:label_bucket[1h])) - 0.5) > 0.3
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Модель v2: доля положительных ответов ушла от 50% больше чем на 30 п. п."

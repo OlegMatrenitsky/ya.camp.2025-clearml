@@ -1,0 +1,34 @@
+# Накладывается на docker/docker-compose.yaml. Пути считаются от папки docker/.
+services:
+  apiserver:
+    environment:
+      CLEARML__apiserver__files__default_storage__fileserver: "${CLEARML_FILES_HOST}"
+      CLEARML__apiserver__files__default_storage__base_url: "${CLEARML_FILES_HOST}"
+    volumes:
+      - ../stand/config:/opt/clearml/config
+  fileserver:
+    volumes:
+      - ../stand/config:/opt/clearml/config
+  async_delete:
+    volumes:
+      - ../stand/config:/opt/clearml/config
+  elasticsearch:
+    environment:
+      # Java в образе не всегда понимает cgroup нового ядра
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g -XX:-UseContainerSupport"
+      CLI_JAVA_OPTS: "-XX:-UseContainerSupport"
+    mem_limit: 2g
+  mongo:
+    # без лимита MongoDB заберёт под кэш около половины памяти
+    command: --setParameter internalQueryMaxBlockingSortMemoryUsageBytes=196100200 --wiredTigerCacheSizeGB 1
+    mem_limit: 2g
+  agent-services:
+    environment:
+      CLEARML_HOST_IP: "${HOST_IP}"
+      CLEARML_WEB_HOST: "${CLEARML_WEB_HOST}"
+      CLEARML_API_HOST: "${CLEARML_API_HOST}"
+      CLEARML_FILES_HOST: "${CLEARML_FILES_HOST}"
+      # services: контроллеры и шаги пайплайна, default: обучение
+      CLEARML_AGENT_QUEUES: "services default"
+      # не больше трёх задач одновременно
+      CLEARML_AGENT_DAEMON_OPTIONS: "--services-mode 3 --create-queue"

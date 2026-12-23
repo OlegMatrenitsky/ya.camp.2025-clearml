@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files:
+  - /alerts.yml
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["clearml-serving-alertmanager:9093"]
+scrape_configs:
+  - job_name: clearml-inference-stats
+    static_configs:
+      - targets: ["clearml-serving-statistics:9999"]
+  - job_name: triton
+    static_configs:
+      - targets: ["clearml-serving-triton:8002"]

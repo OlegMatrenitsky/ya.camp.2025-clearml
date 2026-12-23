@@ -1,0 +1,17 @@
+# Замените адреса и сервер на свои. Пароль лежит в файле smtp_password рядом.
+global:
+  smtp_smarthost: smtp.yandex.ru:465
+  smtp_from: me@example.com
+  smtp_auth_username: me@example.com
+  smtp_auth_password_file: /etc/alertmanager/smtp_password
+  smtp_require_tls: false  # на порту 465 TLS включён сразу
+route:
+  receiver: email
+  group_by: [alertname]
+  group_wait: 30s
+  repeat_interval: 4h
+receivers:
+  - name: email
+    email_configs:
+      - to: me@example.com
+        send_resolved: true

@@ -1,0 +1,4 @@
+.env
+config/
+monitoring/smtp_password
+__pycache__/
