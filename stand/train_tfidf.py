@@ -6,6 +6,7 @@ from clearml import Dataset, OutputModel, Task
 Task.add_requirements("scikit-learn", "1.2.2")  # как в образе Serving
 Task.add_requirements("numpy", "1.26.4")
 Task.add_requirements("pyarrow", "20.0.0")  # нужен polars для to_pandas
+Task.add_requirements("pandas", "2.3.0")  # нужен для таблиц в ClearML
 PROJECT = "Amazon reviews demo"
 MODEL = "TF-IDF Vectorize BernoulliNB"
 task = Task.init(project_name=PROJECT, task_name=MODEL, output_uri=True)
