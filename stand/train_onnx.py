@@ -47,8 +47,10 @@ for version, model in models.items():
         "probabilities", onnx.TensorProto.FLOAT, [None, 2]))
     graph.ir_version = 8  # Triton 22.08 не читает более новый формат
     onnx.checker.check_model(graph)
-    path = f"sentiment_v{version}.onnx"
-    Path(path).write_bytes(graph.SerializeToString())
-    out = OutputModel(task=task, name=f"sentiment-onnx-v{version}", framework="ONNX")
-    out.update_weights(path, auto_delete_file=False)
+    # Triton ищет файл model.onnx, поэтому модель загружается папкой
+    folder_out = Path(f"onnx_v{version}")
+    folder_out.mkdir(exist_ok=True)
+    (folder_out / "model.onnx").write_bytes(graph.SerializeToString())
+    out = OutputModel(task=task, name=f"sentiment-triton-v{version}", framework="ONNX")
+    out.update_weights_package(weights_path=str(folder_out), auto_delete_file=False)
     print(f"v{version}: accuracy={acc:.3f} model_id={out.id}")

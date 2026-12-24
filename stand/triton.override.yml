@@ -2,4 +2,8 @@
 services:
   clearml-serving-triton:
     image: allegroai/clearml-serving-triton:1.3.2
+    volumes:
+      # в образе 1.3.2 параметр --exit-on-error передаётся с ошибкой, и Triton не стартует;
+      # в репозитории clearml-serving это уже исправлено
+      - ../clearml_serving/engines/triton/triton_helper.py:/root/clearml/clearml_serving/engines/triton/triton_helper.py:ro
     mem_limit: 3g
